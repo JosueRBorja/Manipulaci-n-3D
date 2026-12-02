@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090f19" />
+    <title>Neuro · Laboratorio de gestos</title>
+    <link rel="stylesheet" href="laboratorio.css" />
+  </head>
+  <body>
+    <main id="viewport" aria-label="Laboratorio de objetos 3D"></main>
+    <canvas id="hands-overlay" aria-hidden="true"></canvas>
+    <header class="topbar">
+      <a class="brand" href="3d.html"
+        ><span class="brand-icon">✳</span> neuro<span class="mint">.</span
+        ><small>LABORATORIO ESPACIAL</small></a
+      >
+      <nav class="project-actions" aria-label="Archivo e historial">
+        <button id="undo" title="Deshacer (Ctrl+Z)" disabled>
+          ↶ <span>Deshacer</span>
+        </button>
+        <button id="redo" title="Rehacer (Ctrl+Y)" disabled>
+          ↷ <span>Rehacer</span>
+        </button>
+        <button
+          id="export-scene"
+          title="Descargar la escena completa como JSON"
+        >
+          ↓ <span>Guardar JSON</span>
+        </button>
+        <button
+          id="import-scene"
+          title="Abrir una escena JSON con un clic del ratón"
+        >
+          ↑ <span>Abrir JSON</span>
+        </button>
+        <input
+          id="scene-file"
+          type="file"
+          accept=".json,application/json"
+          hidden
+        />
+        <span id="save-status" role="status">Guardado local</span>
+      </nav>
+      <button
+        id="camera-button"
+        class="primary"
+        type="button"
+        aria-pressed="false"
+      >
+        Activar cámara ↗
+      </button>
+    </header>
+    <aside class="library panel">
+      <div class="panel-scrollbar">
+        <span>Biblioteca</span
+        ><button
+          data-scroll-panel="library"
+          data-scroll-direction="-1"
+          aria-label="Subir biblioteca"
+        >
+          ↑</button
+        ><button
+          data-scroll-panel="library"
+          data-scroll-direction="1"
+          aria-label="Bajar biblioteca"
+        >
+          ↓
+        </button>
+      </div>
+      <div class="eyebrow">TU LABORATORIO</div>
+      <h1>Ideas en tus manos.</h1>
+      <p class="intro">
+        Explora, conecta y transforma objetos en un espacio tridimensional.
+      </p>
+      <div class="section-label">AÑADIR OBJETO <span>+</span></div>
+      <div class="object-grid">
+        <button data-add="neuron">
+          <span class="object-icon mint">✳</span><strong>Neurona</strong
+          ><small>Soma y dendritas</small></button
+        ><button data-add="atom">
+          <span class="object-icon violet">⚛</span><strong>Átomo</strong
+          ><small>Órbitas y núcleo</small></button
+        ><button data-add="sphere">
+          <span class="object-icon blue">◉</span><strong>Esfera</strong
+          ><small>Volumen simple</small></button
+        ><button id="network">
+          <span class="object-icon peach">⌘</span><strong>Red neuronal</strong
+          ><small>3 nodos conectados</small>
+        </button>
+      </div>
+      <button class="world-button" data-add="world">
+        <span>◎</span>
+        <div>
+          <strong>Mundo conectado</strong
+          ><small>Un planeta de conexiones vivas</small>
+        </div>
+        <span>↗</span>
+      </button>
+      <button class="world-button" data-add="holo">
+        <span>▥</span>
+        <div>
+          <strong>Mesa holográfica</strong
+          ><small>Desmonta y transforma una maqueta</small>
+        </div>
+        <span>↗</span>
+      </button>
+      <div class="section-label">
+        EN LA ESCENA <span id="object-count">0</span>
+      </div>
+      <div
+        id="object-list"
+        class="object-list"
+        aria-label="Objetos de la escena"
+      ></div>
+      <p class="limit-note">Hasta 12 objetos · selecciona uno para editarlo</p>
+      <button id="reset" class="quiet wide">↺ Restablecer laboratorio</button>
+    </aside>
+    <section class="scene-heading">
+      <div class="eyebrow">MESA HOLOGRÁFICA / CONTROL ESPACIAL</div>
+      <h2>Desmonta. Transforma. Reconstruye.</h2>
+      <p>Una maqueta editable, pieza por pieza.</p>
+    </section>
+    <section
+      id="holo-controls"
+      class="holo-controls panel"
+      aria-label="Controles de la maqueta"
+      hidden
+    >
+      <div class="holo-row">
+        <button id="scan-holo" data-holo>⌖ Barrido visual</button
+        ><button data-layout="city" class="active">▥ Maqueta</button
+        ><button data-layout="explode">⌘ Separar</button
+        ><button data-layout="sphere">◎ Hacer esfera</button>
+      </div>
+      <div class="holo-row">
+        <label data-holo
+          ><input id="edit-parts" type="checkbox" /> Editar piezas</label
+        ><span id="part-name">Manipulando la maqueta completa</span
+        ><button id="hide-part" data-holo disabled>Quitar pieza</button
+        ><button id="restore-parts" data-holo>Restaurar</button
+        ><button id="whole-model" data-holo>Todo el modelo</button>
+      </div>
+    </section>
+    <aside class="inspector panel">
+      <div class="panel-scrollbar">
+        <span>Propiedades</span
+        ><button
+          data-scroll-panel="inspector"
+          data-scroll-direction="-1"
+          aria-label="Subir propiedades"
+        >
+          ↑</button
+        ><button
+          data-scroll-panel="inspector"
+          data-scroll-direction="1"
+          aria-label="Bajar propiedades"
+        >
+          ↓
+        </button>
+      </div>
+      <div class="section-label">
+        OBJETO SELECCIONADO <span class="mint">●</span>
+      </div>
+      <h2 id="selected-name">Neurona 01</h2>
+      <p id="selected-description">
+        Modelo ilustrativo · soma, dendritas y axón
+      </p>
+      <div class="transform-readout">
+        <div><small>ESCALA</small><strong id="scale-value">1.00×</strong></div>
+        <div>
+          <small>PROFUNDIDAD</small><strong id="depth-value">0.0</strong>
+        </div>
+      </div>
+      <label class="slider-label" for="depth"
+        ><span id="depth-label">Acercar / alejar</span><span>↔</span></label
+      ><input id="depth" type="range" min="-3" max="3" step="0.05" value="0" />
+      <div class="section-label">COLOR DEL OBJETO Y TRAZO</div>
+      <div id="colors" class="colors" aria-label="Elegir color"></div>
+      <div class="inspector-actions">
+        <button id="duplicate">Duplicar</button
+        ><button id="delete">Eliminar</button>
+      </div>
+      <button id="pulse" class="quiet wide">ϟ Enviar impulso visual</button>
+      <p class="model-note">
+        Modelos e impulsos ilustrativos; no son una simulación biológica.
+      </p>
+    </aside>
+    <section class="tracking panel">
+      <div class="tracking-title">
+        <span><i id="camera-dot"></i> VISIÓN DE MANOS</span
+        ><span id="hand-count">0 / 2</span>
+      </div>
+      <div class="preview">
+        <video id="video" autoplay playsinline muted></video
+        ><canvas id="preview-overlay"></canvas>
+        <div id="camera-placeholder">
+          <span>⌁</span>Tu cámara, tu control<small
+            >Actívala cuando estés listo</small
+          >
+        </div>
+      </div>
+      <p id="camera-status" role="status">Puedes empezar con el ratón.</p>
+    </section>
+    <div id="hand-menu-hint" class="hand-menu-hint" role="status">
+      Apunta con el índice · haz pinza para seleccionar
+    </div>
+    <section class="gesture-guide">
+      <div>
+        <span>01</span>
+        <p>
+          <strong>Pinza de una mano</strong
+          ><small>Apunta al objeto y junta pulgar e índice.</small>
+        </p>
+      </div>
+      <div>
+        <span>02</span>
+        <p>
+          <strong>Pinza de ambas manos</strong
+          ><small>Separa para escalar; gira para rotar.</small>
+        </p>
+      </div>
+      <div>
+        <span>03</span>
+        <p>
+          <strong>Abre para soltar</strong
+          ><small>El objeto se queda donde lo dejaste.</small>
+        </p>
+      </div>
+    </section>
+    <nav class="tools panel" aria-label="Herramientas">
+      <button data-mode="move" class="active" aria-pressed="true">
+        ↔ Mover <kbd>1</kbd></button
+      ><button data-mode="rotate" aria-pressed="false">
+        ⟳ Rotar <kbd>2</kbd></button
+      ><button data-mode="draw" aria-pressed="false">
+        〰 Dibujar <kbd>3</kbd></button
+      ><span class="tool-divider"></span
+      ><button id="clear-drawing">Borrar trazos</button
+      ><button id="center">Centrar</button>
+    </nav>
+    <footer>
+      <span id="interaction-status" role="status">Listo para explorar</span
+      ><span id="interaction-state">Listo</span
+      ><span
+        >Arrastra para mover · rueda para escalar · Mayús + arrastrar para
+        rotar</span
+      >
+    </footer>
+    <div id="toast" role="status" hidden></div>
+    <script type="module">
+      import("./laboratorio.js").catch((error) => {
+        console.error(error);
+        document.getElementById("interaction-status").textContent =
+          "No se pudo cargar el laboratorio. Abre la página desde localhost y comprueba que la carpeta vendor esté completa.";
+      });
+    </script>
+  </body>
+</html>

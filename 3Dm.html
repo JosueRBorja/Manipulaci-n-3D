@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>UIDE - Centro de Ingeniería AR v3.0</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; overflow: hidden; background: #010204; font-family: 'Orbitron', sans-serif; }
+        #video-container { position: absolute; width: 100%; height: 100%; z-index: -1; transform: scaleX(-1); opacity: 0.4; object-fit: cover; }
+        #canvas-ui { position: absolute; top: 0; left: 0; z-index: 20; pointer-events: none; }
+        #canvas-3d { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
+        
+        .ui-panel {
+            position: absolute; top: 20px; left: 20px; padding: 25px; z-index: 30;
+            background: rgba(5, 10, 20, 0.9); border-radius: 15px;
+            border: 1px solid #00f2ff; color: white; backdrop-filter: blur(15px);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.3);
+        }
+        .btn-group { display: flex; flex-direction: column; gap: 8px; margin-top: 15px; pointer-events: auto; }
+        button { 
+            background: transparent; border: 1px solid #00f2ff; color: #00f2ff;
+            padding: 10px; cursor: pointer; border-radius: 5px; font-family: 'Orbitron';
+            transition: 0.3s; font-size: 0.7rem; text-transform: uppercase;
+        }
+        button:hover { background: #00f2ff; color: #000; box-shadow: 0 0 15px #00f2ff; }
+        .btn-danger { border-color: #ff0055; color: #ff0055; }
+        .btn-danger:hover { background: #ff0055; color: #fff; }
+        .instr { font-size: 0.6rem; color: #00d4ff; margin-top: 15px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+    <video id="video-container" autoplay playsinline></video>
+    <canvas id="canvas-ui"></canvas>
+    <canvas id="canvas-3d"></canvas>
+
+    <div class="ui-panel">
+        <h2>CENTRO AR UIDE</h2>
+        <div id="status" style="font-size: 0.7rem; color: #00ff00;">SISTEMA ONLINE</div>
+        
+        <div class="btn-group">
+            <div style="font-size: 0.65rem; color: #d32525;">MODOS DE OBJETO:</div>
+            <button onclick="loadObject('atom')">Átomo Cuántico</button>
+            <button onclick="loadObject('fluid')">Pizarra de Fluido</button>
+            <button onclick="loadObject('car')">Inspección Motor (Beta)</button>
+            <button class="btn-danger" onclick="resetScene()">REINICIAR TODO</button>
+        </div>
+
+        <div class="instr">
+            <b>DER (Pinch):</b> Agarrar y Rotar 360°<br>
+            <b>DER (Índice):</b> Dibujar Fluido/Agua<br>
+            <b>IZQ (Pinch):</b> Zoom / Escala Pro
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        const videoElement = document.getElementById('video-container');
+        const canvas3D = document.getElementById('canvas-3d');
+        const canvasUI = document.getElementById('canvas-ui');
+        const uiCtx = canvasUI.getContext('2d');
+
+        // --- Motor Three.js ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas3D, alpha: true, antialias: true });
+        
+        const mainContainer = new THREE.Group();
+        scene.add(mainContainer);
+
+        // Capa de Dibujo
+        let fluidPoints = [];
+        const fluidGeometry = new THREE.BufferGeometry();
+        const fluidMaterial = new THREE.PointsMaterial({ color: 0x00f2ff, size: 0.1, transparent: true, blending: THREE.AdditiveBlending });
+        const fluidMesh = new THREE.Points(fluidGeometry, fluidMaterial);
+        mainContainer.add(fluidMesh);
+
+        function resetScene() {
+            fluidPoints = [];
+            fluidGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([]), 3));
+            mainContainer.position.set(0,0,0);
+            mainContainer.rotation.set(0,0,0);
+            mainContainer.scale.set(1,1,1);
+        }
+
+        // Cargador de Modelos (Carro/Motor)
+        const loader = new THREE.GLTFLoader();
+        function loadObject(type) {
+            // Limpiar contenedor
+            while(mainContainer.children.length > 1) mainContainer.remove(mainContainer.children[1]);
+            
+            if(type === 'atom') {
+                const core = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 32), new THREE.MeshPhongMaterial({color: 0xffffff, emissive: 0x00f2ff}));
+                mainContainer.add(core);
+                // Añadir órbitas simples
+                for(let i=1; i<=3; i++) {
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(i*0.8, 0.02, 16, 100), new THREE.MeshBasicMaterial({color: 0x00f2ff, transparent: true, opacity: 0.3}));
+                    ring.rotation.x = Math.random() * Math.PI;
+                    mainContainer.add(ring);
+                }
+            } else if (type === 'car') {
+                // Aquí pondrías la ruta a tu .glb de un motor o carro
+                // loader.load('models/engine.glb', (gltf) => { mainContainer.add(gltf.scene); });
+                const box = new THREE.Mesh(new THREE.BoxGeometry(2,1,4), new THREE.MeshPhongMaterial({color: 0x333333, wireframe: true}));
+                mainContainer.add(box); // Placeholder si no hay archivo
+            }
+        }
+
+        // Iluminación
+        scene.add(new THREE.AmbientLight(0x404040));
+        const light = new THREE.PointLight(0xffffff, 1.5);
+        light.position.set(10, 10, 10);
+        scene.add(light);
+        camera.position.z = 12;
+
+        // --- MediaPipe & Gestos ---
+        function onResults(results) {
+            uiCtx.save();
+            uiCtx.clearRect(0, 0, canvasUI.width, canvasUI.height);
+            uiCtx.translate(canvasUI.width, 0);
+            uiCtx.scale(-1, 1);
+
+            if (results.multiHandLandmarks) {
+                results.multiHandLandmarks.forEach((landmarks, idx) => {
+                    drawConnectors(uiCtx, landmarks, HAND_CONNECTIONS, {color: '#00f2ff', lineWidth: 2});
+                    drawLandmarks(uiCtx, landmarks, {color: '#ff0055', radius: 3});
+
+                    const label = results.multiHandedness[idx].label;
+                    const index = landmarks[8];
+                    const thumb = landmarks[4];
+                    const distPinch = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+
+                    const posX = (index.x - 0.5) * -20;
+                    const posY = (0.5 - index.y) * 15;
+
+                    if (label === "Right") {
+                        if (distPinch < 0.06) {
+                            // AGARRAR Y ROTAR
+                            mainContainer.position.set(posX, posY, 0);
+                            mainContainer.rotation.y += 0.05;
+                        } else if (index.y < landmarks[6].y) {
+                            // DIBUJAR FLUIDO
+                            fluidPoints.push(posX - mainContainer.position.x, posY - mainContainer.position.y, 0);
+                            if (fluidPoints.length > 3000) fluidPoints.splice(0, 3);
+                            fluidGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fluidPoints), 3));
+                        }
+                    } else if (label === "Left" && distPinch < 0.06) {
+                        // ZOOM
+                        const s = (0.5 - index.y) * 4 + 2;
+                        mainContainer.scale.set(Math.max(0.1, s), Math.max(0.1, s), Math.max(0.1, s));
+                    }
+                });
+            }
+            uiCtx.restore();
+            renderer.render(scene, camera);
+        }
+
+        const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+        hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.7 });
+        hands.onResults(onResults);
+
+        const cam = new Camera(videoElement, {
+            onFrame: async () => { await hands.send({image: videoElement}); },
+            width: 1280, height: 720
+        });
+
+        function resize() {
+            canvasUI.width = window.innerWidth;
+            canvasUI.height = window.innerHeight;
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        cam.start();
+        loadObject('atom');
+    </script>
+</body>
+</html>

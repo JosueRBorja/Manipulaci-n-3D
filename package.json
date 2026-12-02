@@ -1,0 +1,14 @@
+{
+  "name": "neuro-laboratorio-local",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Laboratorio 3D local con control de manos y edición de escenas",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node servidor.cjs",
+    "test": "node --test gestos.test.mjs controles-mano.test.mjs seguimiento.test.mjs detector-cliente.test.mjs escena.test.mjs offline.test.cjs servidor.test.cjs"
+  }
+}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Verificación sin internet · Neuro</title>
+    <style>
+      body {
+        background: #090f19;
+        color: #d8f4ed;
+        font: 16px system-ui;
+        max-width: 650px;
+        margin: 12vh auto;
+        padding: 24px;
+      }
+      p {
+        line-height: 1.7;
+        color: #a6bab5;
+      }
+      a {
+        color: #8de5cd;
+      }
+      pre {
+        white-space: pre-wrap;
+        padding: 22px;
+        background: #152a28;
+        border-radius: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Detector de manos local</h1>
+    <p>
+      Esta comprobación carga las librerías, el modelo y WebAssembly desde tu
+      servidor local. Usa una imagen negra de prueba; no activa la cámara.
+    </p>
+    <pre id="result" role="status">Cargando archivos locales…</pre>
+    <a href="/3d.html">Volver al laboratorio</a>
+    <script type="module">
+      import { WorkerDetector } from "./detector-cliente.mjs";
+      const result = document.getElementById("result");
+      let detector;
+      try {
+        let complete, failed;
+        const inference = new Promise((resolve, reject) => {
+          complete = resolve;
+          failed = reject;
+        });
+        detector = new WorkerDetector({ onResult: complete, onError: failed });
+        await detector.start();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 256;
+        canvas.getContext("2d").fillRect(0, 0, 256, 256);
+        await detector.capture(canvas, performance.now());
+        const detection = await Promise.race([
+          inference,
+          new Promise((_, reject) =>
+            setTimeout(
+              () => reject(new Error("La inferencia no respondió.")),
+              15000,
+            ),
+          ),
+        ]);
+        result.textContent =
+          "OK · Detector local listo en segundo plano\nModelo y WebAssembly cargados desde localhost.\nInferencia completada: " +
+          detection.landmarks.length +
+          " manos en la imagen de prueba.\nEl procesamiento de manos está separado del renderizado 3D.";
+      } catch (error) {
+        result.textContent = "ERROR · " + error.message;
+        console.error(error);
+      } finally {
+        detector?.close();
+      }
+    </script>
+  </body>
+</html>
