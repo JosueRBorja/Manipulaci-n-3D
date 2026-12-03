@@ -1,5 +1,27 @@
 # Neuro · Laboratorio local de gestos
 
+Laboratorio 3D para explorar neuronas, mundos conectados y maquetas holográficas con gestos de las manos o con el ratón. Funciona localmente y sin internet una vez descargado.
+
+## Imágenes del proyecto
+
+### Neuronas conectadas
+
+Escena con tres neuronas conectadas y controles para seleccionar, mover, rotar y escalar objetos.
+
+![Laboratorio 3D con tres neuronas conectadas y paneles de edición](./neuro-vista.png)
+
+### Mundo conectado
+
+Globo con continentes de puntos, nodos y rutas luminosas que puedes manipular en el espacio 3D.
+
+![Mundo conectado con nodos y rutas luminosas sobre un globo tridimensional](./mundo-conectado.png)
+
+### Maqueta holográfica transformada en esfera
+
+La maqueta se puede separar por piezas, editar y reorganizar en una esfera.
+
+![Maqueta holográfica reorganizada en una esfera de piezas editables](./mesa-holografica.png)
+
 ## Descargar el proyecto de GitHub
 
 Clona el repositorio completo, incluida la carpeta `vendor`:
