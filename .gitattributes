@@ -1,0 +1,17 @@
+# Keep project source portable across Windows, Linux and macOS.
+* text=auto
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+
+# The manifest checks exact bytes: never rewrite downloaded dependencies.
+vendor/** -text
+*.wasm binary
+*.task binary
+*.ttf binary
+*.woff2 binary
+*.png binary

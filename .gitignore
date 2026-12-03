@@ -1,0 +1,15 @@
+# Dependencies are not needed at runtime; the offline bundle is in vendor/.
+node_modules/
+
+# Local configuration, credentials and generated files.
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+.venv/
+venv/

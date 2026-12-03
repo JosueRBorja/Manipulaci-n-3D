@@ -1,5 +1,19 @@
 # Neuro · Laboratorio local de gestos
 
+## Descargar el proyecto de GitHub
+
+Clona el repositorio completo, incluida la carpeta `vendor`:
+
+```powershell
+git clone https://github.com/JosueRBorja/Manipulaci-n-3D.git
+cd Manipulaci-n-3D
+node servidor.cjs
+```
+
+Después abre http://127.0.0.1:8001/3d.html. También puedes usar **Code → Download ZIP**, extraer toda la carpeta y abrirla en VS Code.
+
+Descargar o clonar requiere internet; una vez descargado, el laboratorio funciona sin conexión. No necesitas `npm install` ni ejecutar `preparar-offline.cjs` si conservas `vendor`. GitHub almacena el código: para usar el laboratorio debes iniciar el servidor local, no abrir su archivo HTML dentro de GitHub.
+
 ## Ejecutar desde VS Code
 
 Con Node.js 20 o posterior instalado, abre la terminal en esta carpeta:
